@@ -1,4 +1,118 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>High Z — RF Lab</title><style>*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e4edf9;font:15px system-ui}main,header{max-width:1200px;margin:auto;padding:24px}header{border-bottom:1px solid #334155}section{background:#142033;border:1px solid #334155;border-radius:12px;padding:20px;margin:16px 0}h1{font-size:34px}p,small,label{color:#aabbd0}button,input,select,textarea{background:#1d2c42;color:inherit;border:1px solid #43556e;padding:10px;border-radius:6px;font:inherit}button{cursor:pointer}a,b{color:#5eead4}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}label{display:grid;gap:5px}input,textarea{width:100%}textarea{min-height:140px}table{border-collapse:collapse;white-space:nowrap}td,th{padding:10px;border-bottom:1px solid #334155;text-align:left}.scroll{overflow:auto}.bar{background:#5eead4;height:14px;border-radius:4px}.chartrow{display:grid;grid-template-columns:140px 1fr 75px;gap:10px;align-items:center;margin:12px 0}</style><header><small>METU EEE / HIGH Z / SECUREDBW</small><h1>RF Communication Lab</h1><p>nRF24L01+ characterization and secure drive-by-wire development</p><a href="#distance">Distance tests</a> · <a href="#tests">Test database</a> · <a href="#security">Security</a> · <a href="#station">Driving station</a> · <a href="#telemetry">Telemetry</a> · <a href="#code">Code</a></header><main><section><h2>Selected preliminary configuration</h2><div class="grid"><div>Data rate<br><b>2 Mbps</b></div><div>Payload<br><b>32 B</b></div><div>Channel<br><b>76</b></div><div>Power<br><b>PA_LOW</b></div><div>20 m cycle success<br><b>99.4%</b></div></div><p>Bench characterization only; encrypted vehicle integration is pending.</p><h2>Compare results</h2><select id="group"></select> <select id="metric"><option value="success">Cycle success (%)</option><option value="rtt">Mean RTT (ms)</option><option value="jitter">Jitter (µs)</option><option value="retry">Retries</option><option value="goodput">Goodput (kbps)</option></select><div id="chart"></div></section><section id="distance"><h2>Distance vs. bidirectional success rate</h2><p>2 Mbps · 32 bytes · CH76 · 1000 cycles per setting</p><div id="distanceChart"></div><div class="scroll" id="distanceTable"></div><p>At 20 m, PA_LOW improves cycle success by 22.5 percentage points (76.9% to 99.4%). Forward retries decrease from 901 to 87.</p><p>Range RTT includes an 8 ms receiver wait; the transmitter adds 20 ms between cycles. Another valid 10 m PA_MIN run achieved 84.5% success, indicating limited repeatability. PA_HIGH and PA_MAX were not tested due to supply-current concerns.</p></section><section><h2>Test setup &amp; initial checks</h2><p>Single Arduino UNO with two radios: data rate, payload, throughput and interference. Two Arduino UNO boards: range and power comparison. SPI 1 MHz, 3.3 V supply, CRC16, auto ACK, maximum 3 retries. Wi-Fi interference tests used Wi-Fi channel 7; RF channel 76 corresponds to 2476 MHz.</p><div class="scroll"><table><tr><th>Initial check</th><th>Result</th></tr><tr><td>Module detection / register access</td><td>Successful</td></tr><tr><td>Hello ACK</td><td>0.856 ms TX</td></tr><tr><td>One-way, 10 / 1000 packets</td><td>100% / 100%; mean TX 0.628 / 0.630 ms</td></tr><tr><td>Bidirectional, 10 / 1000 cycles</td><td>100% / 100%; mean RTT 2.598 / 2.610 ms</td></tr></table></div><p>Initial check details and setup notes are transcribed from prior lab records; full original RF report reconciliation pending.</p></section><section><h2>Requirements &amp; verification</h2><div class="scroll"><table><tr><th>Requirement</th><th>Verification</th><th>Status</th></tr><tr><td>SR6 / T10</td><td>Authenticated encryption, replay and tamper rejection</td><td>Pending</td></tr><tr><td>SR7 / T6</td><td>At least 20 m open-space range, integrated vehicle test</td><td>Preliminary bench evidence only</td></tr><tr><td>SR8 / T7</td><td>Command latency below 100 ms including encryption</td><td>Pending</td></tr><tr><td>SR9 / T8</td><td>Stop within 0.5 s</td><td>Pending</td></tr><tr><td>SR11</td><td>Physical analog driving inputs</td><td>Pending</td></tr><tr><td>SR12 / T11</td><td>Two-way telemetry</td><td>Pending</td></tr></table></div></section><section id="tests"><h2>Test database</h2><p>Data is stored locally in this browser. Export backups regularly. Failed cycles are distinct from individual packet loss. Range retries are forward-only. Complete-cycle goodput counts two payloads per successful cycle and excludes partial exchanges.</p><form id="form"><div class="grid" id="fields"></div><p><button>Save test</button> <button type="button" onclick="download('json')">Export JSON</button> <button type="button" onclick="download('csv')">Export CSV</button> <button type="button" onclick="document.getElementById('import').click()">Import JSON</button><input id="import" type="file" accept=".json" hidden></p></form><div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div></section><section id="security"><h2>Security</h2><p>Planned: AES-128-CCM, replay rejection, unique session nonces, 32-bit counter and 8-byte authentication tag. Verification pending.</p><textarea data-note="security" placeholder="Security test notes"></textarea></section><section id="station"><h2>Driving station</h2><p>Planned: steering, throttle, brake, calibration, E-stop and mode selection. Target period: 20 ms.</p><textarea data-note="station"></textarea></section><section id="telemetry"><h2>Telemetry & fail-safe</h2><p>Planned: wheel speed, current, battery, steering and fault display. Verify authenticated command timeout and independent braking.</p><textarea data-note="telemetry"></textarea></section><section id="code"><h2>Code & development log</h2><p>Local notes only. Never store private keys here.</p><textarea data-note="code"></textarea></section></main><script>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>High Z — RF Lab</title><style>*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e4edf9;font:15px system-ui}main,header{max-width:1200px;margin:auto;padding:24px}header{border-bottom:1px solid #334155}section{background:#142033;border:1px solid #334155;border-radius:12px;padding:20px;margin:16px 0}h1{font-size:34px}p,small,label{color:#aabbd0}button,input,select,textarea{background:#1d2c42;color:inherit;border:1px solid #43556e;padding:10px;border-radius:6px;font:inherit}button{cursor:pointer}a,b{color:#5eead4}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}label{display:grid;gap:5px}input,textarea{width:100%}textarea{min-height:140px}table{border-collapse:collapse;white-space:nowrap}td,th{padding:10px;border-bottom:1px solid #334155;text-align:left}.scroll{overflow:auto}.bar{background:#5eead4;height:14px;border-radius:4px}.chartrow{display:grid;grid-template-columns:140px 1fr 75px;gap:10px;align-items:center;margin:12px 0}</style><header><small>METU EEE / HIGH Z / SECUREDBW</small><h1>RF Communication Lab</h1><p>nRF24L01+ characterization and secure drive-by-wire development</p><a href="#distance">Distance tests</a> · <a href="#tests">Test database</a> · <a href="#security">Security</a> · <a href="#station">Driving station</a> · <a href="#telemetry">Telemetry</a> · <a href="#code">Code</a></header><main><section><h2>Selected preliminary configuration</h2><div class="grid"><div>Data rate<br><b>2 Mbps</b></div><div>Payload<br><b>32 B</b></div><div>Channel<br><b>76</b></div><div>Power<br><b>PA_LOW</b></div><div>20 m cycle success<br><b>99.4%</b></div></div><p>Bench characterization only; encrypted vehicle integration is pending.</p><h2>Compare results</h2><select id="group"></select> <select id="metric"><option value="success">Cycle success (%)</option><option value="rtt">Mean RTT (ms)</option><option value="jitter">Jitter (µs)</option><option value="retry">Retries</option><option value="goodput">Goodput (kbps)</option></select><div id="chart"></div></section><section id="distance"><h2>Distance vs. bidirectional success rate</h2><p>2 Mbps · 32 bytes · CH76 · 1000 cycles per setting</p><div id="distanceChart"></div><div class="scroll" id="distanceTable"></div><p>At 20 m, PA_LOW improves cycle success by 22.5 percentage points (76.9% to 99.4%). Forward retries decrease from 901 to 87.</p><p>Range RTT includes an 8 ms receiver wait; the transmitter adds 20 ms between cycles. Another valid 10 m PA_MIN run achieved 84.5% success, indicating limited repeatability. PA_HIGH and PA_MAX were not tested due to supply-current concerns.</p></section><section><h2>Test setup &amp; initial checks</h2><p>Single Arduino UNO with two radios: data rate, payload, throughput and interference. Two Arduino UNO boards: range and power comparison. SPI 1 MHz, 3.3 V supply, CRC16, auto ACK, maximum 3 retries. Wi-Fi interference tests used Wi-Fi channel 7; RF channel 76 corresponds to 2476 MHz.</p><div class="scroll"><table><tr><th>Initial check</th><th>Result</th></tr><tr><td>Module detection / register access</td><td>Successful</td></tr><tr><td>Hello ACK</td><td>0.856 ms TX</td></tr><tr><td>One-way, 10 / 1000 packets</td><td>100% / 100%; mean TX 0.628 / 0.630 ms</td></tr><tr><td>Bidirectional, 10 / 1000 cycles</td><td>100% / 100%; mean RTT 2.598 / 2.610 ms</td></tr></table></div><p>Initial check details and setup notes are transcribed from prior lab records; verified against the original RF report, page 1.</p></section><section><h2>Requirements &amp; verification</h2><div class="scroll"><table><tr><th>Requirement</th><th>Verification</th><th>Status</th></tr><tr><td>SR6 / T10</td><td>Authenticated encryption, replay and tamper rejection</td><td>Pending</td></tr><tr><td>SR7 / T6</td><td>At least 20 m open-space range, integrated vehicle test</td><td>Preliminary bench evidence only</td></tr><tr><td>SR8 / T7</td><td>Command latency below 100 ms including encryption</td><td>Pending</td></tr><tr><td>SR9 / T8</td><td>Stop within 0.5 s</td><td>Pending</td></tr><tr><td>SR11</td><td>Physical analog driving inputs</td><td>Pending</td></tr><tr><td>SR12 / T11</td><td>Two-way telemetry</td><td>Pending</td></tr></table></div></section><section id="tests"><h2>Test database</h2><p>Data is stored locally in this browser. Export backups regularly. Failed cycles are distinct from individual packet loss. Range retries are forward-only. Complete-cycle goodput counts two payloads per successful cycle and excludes partial exchanges.</p><form id="form"><div class="grid" id="fields"></div><p><button>Save test</button> <button type="button" onclick="download('json')">Export JSON</button> <button type="button" onclick="download('csv')">Export CSV</button> <button type="button" onclick="document.getElementById('import').click()">Import JSON</button><input id="import" type="file" accept=".json" hidden></p></form><div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div></section><section id="security"><h2>Security</h2><p>Planned: AES-128-CCM, replay rejection, unique session nonces, 32-bit counter and 8-byte authentication tag. Verification pending.</p><textarea data-note="security" placeholder="Security test notes"></textarea></section><section id="station"><h2>Driving station</h2><p>Planned: steering, throttle, brake, calibration, E-stop and mode selection. Target period: 20 ms.</p><textarea data-note="station"></textarea></section><section id="telemetry"><h2>Telemetry & fail-safe</h2><p>Planned: wheel speed, current, battery, steering and fault display. Verify authenticated command timeout and independent braking.</p><textarea data-note="telemetry"></textarea></section><section><h2>Verified source &amp; wiring</h2><p>Source: High Z – RF Communication Test Report, Ece Ceyla Demir, 13 December 2026, pp. 1–5. All 29 primary records match the report at its stated precision. The alternate 10 m run is documented separately; missing measurements remain blank. Wi-Fi traffic intensity was not measured directly. Supply current capacity remains unverified.</p><table><tr><th>Radio signal</th><th>Independent UNO</th><th>Single UNO: radio 1 / radio 2</th></tr><tr><td>VCC</td><td>3.3 V supply</td><td>3.3 V supply</td></tr><tr><td>GND</td><td>GND</td><td>Common GND</td></tr><tr><td>CE</td><td>D9</td><td>D9 / D7</td></tr><tr><td>CSN</td><td>D10</td><td>D8 / D10</td></tr><tr><td>MOSI</td><td>D11</td><td>D11</td></tr><tr><td>MISO</td><td>D12</td><td>D12</td></tr><tr><td>SCK</td><td>D13</td><td>D13</td></tr><tr><td>IRQ</td><td>Not connected</td><td>Not connected</td></tr></table><p>Logical wiring, not physical pin order. Never connect radio VCC to 5 V. Verify regulated 3.3 V supply current capacity before testing.</p></section><section id="code"><h2>Code & development log</h2><h3>Reconstructed Arduino test sketches</h3><p>RF24 library required. These are new, uncompiled and hardware-untested examples, not the original measurement firmware. Retry delay and reply timeout are implementation choices not specified in the report. Do not expect identical timings.</p><p>Single UNO: change RATE to RF24_250KBPS / RF24_1MBPS / RF24_2MBPS, SIZE to 4 / 8 / 16 / 32, GAP_MS to 100 / 20 / 10 / 5 / 0, CH to 12 / 37 / 62 / 76 as appropriate. Set BIDIRECTIONAL=false for one-way tests; N=10 or 1000. For range use both independent sketches with matching POWER (PA_MIN or PA_LOW), SIZE=32 and CH76.</p><details><summary>Module detection and register readback</summary><button type="button" onclick="navigator.clipboard.writeText(this.nextElementSibling.textContent).catch(()=>alert('Select and copy the code manually'))">Copy code</button><pre style="overflow:auto;background:#0b1220;padding:14px"><code>#include &lt;SPI.h&gt;
+#include &lt;RF24.h&gt;
+RF24 a(9,8,1000000),b(7,10,1000000);
+void setup(){Serial.begin(115200);pinMode(10,OUTPUT);
+ bool x=a.begin(),y=b.begin();
+ Serial.println(x?"NRF1 detected":"NRF1 missing");
+ Serial.println(y?"NRF2 detected":"NRF2 missing");
+ if(x&amp;&amp;y){a.setChannel(76);b.setChannel(12);Serial.println(a.getChannel()==76&amp;&amp;b.getChannel()==12?"Independent channel readback passed":"Readback failed");}
+}
+void loop(){}
+</code></pre></details><details><summary>Single UNO: one-way / bidirectional / parameter sweep</summary><button type="button" onclick="navigator.clipboard.writeText(this.nextElementSibling.textContent).catch(()=>alert('Select and copy the code manually'))">Copy code</button><pre style="overflow:auto;background:#0b1220;padding:14px"><code>#include &lt;SPI.h&gt;
+#include &lt;RF24.h&gt;
+const uint8_t A[6]="HZ001", B[6]="HZ002";
+const uint8_t SIZE=16, CH=76;
+const rf24_datarate_e RATE=RF24_2MBPS;
+const rf24_pa_dbm_e POWER=RF24_PA_MIN;
+void configure(RF24 &amp;r,const uint8_t *tx,const uint8_t *rx){
+  if(!r.begin()){Serial.println("Radio not detected");while(1){}}
+  r.setChannel(CH);r.setDataRate(RATE);r.setPALevel(POWER);
+  r.setAutoAck(true);r.setCRCLength(RF24_CRC_16);
+  r.setRetries(5,3); // retry delay chosen for this reconstruction
+  r.disableDynamicPayloads();r.setPayloadSize(SIZE);
+  r.openWritingPipe(tx);r.openReadingPipe(1,rx);
+}
+RF24 a(9,8,1000000),b(7,10,1000000);
+const bool BIDIRECTIONAL=true;
+const uint16_t N=1000;
+const unsigned int GAP_MS=0;
+void setup(){
+ Serial.begin(115200);pinMode(10,OUTPUT);
+ configure(a,A,B);configure(b,B,A);b.startListening();
+ unsigned long start=micros(),retries=0,lo=0xffffffffUL,hi=0;uint16_t ok=0;
+ double mean=0,m2=0;
+ for(uint16_t i=0;i&lt;N;i++){
+  uint8_t tx[32]={0},rx[32]={0};tx[0]=i&amp;255;tx[1]=i&gt;&gt;8;
+  a.stopListening();a.flush_rx();b.flush_rx();
+  unsigned long t=micros();bool f=a.write(tx,SIZE);retries+=a.getARC();
+  bool valid=false;
+  if(b.available()){
+   b.read(rx,SIZE);
+   if(BIDIRECTIONAL){a.startListening();b.stopListening();bool rev=b.write(rx,SIZE);retries+=b.getARC();b.startListening();if(a.available()){a.read(rx,SIZE);valid=f&amp;&amp;rev&amp;&amp;memcmp(tx,rx,SIZE)==0;}}
+   else valid=f&amp;&amp;memcmp(tx,rx,SIZE)==0;
+  }
+  if(valid){unsigned long dt=micros()-t;ok++;double d=dt-mean;mean+=d/ok;m2+=d*(dt-mean);if(dt&lt;lo)lo=dt;if(dt&gt;hi)hi=dt;}
+  delay(GAP_MS);
+ }
+ unsigned long elapsed=micros()-start;
+ Serial.print("Success count: ");Serial.println(ok);
+ Serial.print("Retries: ");Serial.println(retries);
+ if(ok){Serial.print("Mean us: ");Serial.println(mean,3);Serial.print("Jitter us: ");Serial.println(sqrt(m2/ok),3);Serial.print("Min us: ");Serial.println(lo);Serial.print("Max us: ");Serial.println(hi);}
+ Serial.print("Duration us: ");Serial.println(elapsed);
+ if(elapsed){Serial.print("Complete-cycle goodput kbps: ");Serial.println(8000.0*ok*SIZE*(BIDIRECTIONAL?2:1)/elapsed,3);}
+}
+void loop(){}
+</code></pre></details><details><summary>Two UNO: controller</summary><button type="button" onclick="navigator.clipboard.writeText(this.nextElementSibling.textContent).catch(()=>alert('Select and copy the code manually'))">Copy code</button><pre style="overflow:auto;background:#0b1220;padding:14px"><code>#include &lt;SPI.h&gt;
+#include &lt;RF24.h&gt;
+const uint8_t A[6]="HZ001", B[6]="HZ002";
+const uint8_t SIZE=32, CH=76;
+const rf24_datarate_e RATE=RF24_2MBPS;
+const rf24_pa_dbm_e POWER=RF24_PA_LOW;
+void configure(RF24 &amp;r,const uint8_t *tx,const uint8_t *rx){
+  if(!r.begin()){Serial.println("Radio not detected");while(1){}}
+  r.setChannel(CH);r.setDataRate(RATE);r.setPALevel(POWER);
+  r.setAutoAck(true);r.setCRCLength(RF24_CRC_16);
+  r.setRetries(5,3); // retry delay chosen for this reconstruction
+  r.disableDynamicPayloads();r.setPayloadSize(SIZE);
+  r.openWritingPipe(tx);r.openReadingPipe(1,rx);
+}
+RF24 radio(9,10,1000000);
+const unsigned long WAIT_US=40000;
+const unsigned int GAP_MS=20;
+void setup(){
+ Serial.begin(115200);configure(radio,A,B);
+ uint16_t ack=0,reply=0,ok=0;unsigned long retries=0,maximum=0,minimum=0xffffffffUL;
+ double mean=0,m2=0;unsigned long start=micros();
+ for(uint16_t i=0;i&lt;1000;i++){
+  uint8_t tx[32]={0},rx[32]={0};tx[0]=i&amp;255;tx[1]=i&gt;&gt;8;
+  radio.stopListening();radio.flush_rx();
+  unsigned long t=micros();bool a=radio.write(tx,SIZE);
+  retries+=radio.getARC();ack+=a;radio.startListening();
+  bool valid=false;
+  while(micros()-t&lt;WAIT_US){
+   if(radio.available()){radio.read(rx,SIZE);if(memcmp(tx,rx,SIZE)==0){valid=true;break;}}
+  }
+  reply+=valid;
+  if(a&amp;&amp;valid){unsigned long dt=micros()-t;ok++;double delta=dt-mean;mean+=delta/ok;m2+=delta*(dt-mean);if(dt&gt;maximum)maximum=dt;if(dt&lt;minimum)minimum=dt;}
+  delay(GAP_MS);
+ }
+ unsigned long elapsed=micros()-start;
+ Serial.print("ACK count: ");Serial.println(ack);
+ Serial.print("Reply count: ");Serial.println(reply);
+ Serial.print("Successful cycles: ");Serial.println(ok);
+ Serial.print("Forward retries: ");Serial.println(retries);
+ if(ok){Serial.print("Mean RTT us: ");Serial.println(mean,3);Serial.print("Jitter us: ");Serial.println(sqrt(m2/ok),3);Serial.print("Min RTT us: ");Serial.println(minimum);Serial.print("Max RTT us: ");Serial.println(maximum);}
+ Serial.print("Duration us: ");Serial.println(elapsed);
+}
+void loop(){}
+</code></pre></details><details><summary>Two UNO: receiver</summary><button type="button" onclick="navigator.clipboard.writeText(this.nextElementSibling.textContent).catch(()=>alert('Select and copy the code manually'))">Copy code</button><pre style="overflow:auto;background:#0b1220;padding:14px"><code>#include &lt;SPI.h&gt;
+#include &lt;RF24.h&gt;
+const uint8_t A[6]="HZ001", B[6]="HZ002";
+const uint8_t SIZE=32, CH=76;
+const rf24_datarate_e RATE=RF24_2MBPS;
+const rf24_pa_dbm_e POWER=RF24_PA_LOW;
+void configure(RF24 &amp;r,const uint8_t *tx,const uint8_t *rx){
+  if(!r.begin()){Serial.println("Radio not detected");while(1){}}
+  r.setChannel(CH);r.setDataRate(RATE);r.setPALevel(POWER);
+  r.setAutoAck(true);r.setCRCLength(RF24_CRC_16);
+  r.setRetries(5,3); // retry delay chosen for this reconstruction
+  r.disableDynamicPayloads();r.setPayloadSize(SIZE);
+  r.openWritingPipe(tx);r.openReadingPipe(1,rx);
+}
+RF24 radio(9,10,1000000);
+void setup(){Serial.begin(115200);configure(radio,B,A);radio.startListening();}
+void loop(){if(radio.available()){uint8_t p[32];radio.read(p,SIZE);delay(8);radio.stopListening();radio.write(p,SIZE);radio.startListening();}}
+</code></pre></details><h3>Future firmware</h3><p>AES-128-CCM, driving station, telemetry and fail-safe integration are not implemented or verified in these sketches. Do not use bench firmware to control a moving vehicle.</p><p>Local notes only. Never store private keys here.</p><textarea data-note="code"></textarea></section></main><script>
 const fields=[['group','Test group'],['name','Test label'],['rate','Rate (Mbps)',1],['payload','Payload (B)',1],['channel','Channel',1],['delay','Added delay (ms)',1],['distance','Distance (m)',1],['wifi','Wi-Fi condition'],['power','Power'],['cycles','Cycles',1],['valid','Successful cycles',1],['retry','Retries',1],['rtt','Mean RTT (ms)',1],['max','Max RTT (ms)',1],['jitter','Jitter (µs)',1],['duration','Duration (s)',1],['min','Min RTT (ms)',1],['forward','Forward ACK (%)',1],['reverse','Valid reply (%)',1],['packetloss','Packet loss (%)',1]];
 const seed=[];function add(group,name,rate,payload,power,valid,retry,rtt,jitter,extra={}){seed.push({group,name,rate,payload,channel:76,power,cycles:1000,valid,retry,rtt,jitter,...extra})}
 [[.25,3.84408,93.19,2,5.928],[1,2.60317,55.35,1,4.348],[2,2.40061,52.8,1,4.064]].forEach(a=>add('Data rate',a[0]+' Mbps',a[0],4,'PA_MIN',1000,a[3],a[1],a[2],{max:a[4]}));
